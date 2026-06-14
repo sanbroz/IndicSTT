@@ -1,0 +1,9 @@
+[paths]
+uploads = "uploads/"
+models = "models/"
+data = "data/"
+
+[settings]
+default_model = "indicconformer_stt_pa_hybrid_rnnt_large"
+default_language = "pa"
+default_decoder = "rnnt"

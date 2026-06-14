@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Job Pending - PunjabiSTT{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h3>Transcription Job Pending</h3>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-info">
+                <i class="fas fa-spinner fa-spin"></i> Your transcription job is in the queue and waiting to be processed.
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>Job Information</h5>
+                    <ul class="list-group">
+                        <li class="list-group-item"><strong>Job ID:</strong> <span class="text-monospace">{{ job_id }}</span></li>
+                        <li class="list-group-item"><strong>Language:</strong> {{ language_name }}</li>
+                        <li class="list-group-item"><strong>Decoder:</strong> {{ decoder }}</li>
+                        <li class="list-group-item"><strong>Submitted:</strong> {{ created_at|datetime_format }}</li>
+                        <li class="list-group-item"><strong>File:</strong> {{ filename }}</li>
+                        <li class="list-group-item"><strong>Queue Position:</strong> {{ queue_position }}</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h5>GPU Status</h5>
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            {% if gpu_available %}
+                                {% if gpu_busy %}
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-microchip"></i> <strong>GPU is busy</strong> with other tasks.
+                                        Your job will be processed once resources are available.
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-success">
+                                        <i class="fas fa-microchip"></i> <strong>GPU is available</strong> and processing queue.
+                                        Your job should be processed soon.
+                                    </div>
+                                {% endif %}
+                            {% else %}
+                                <div class="alert alert-danger">
+                                    <i class="fas fa-exclamation-triangle"></i> <strong>GPU not available</strong> on this server.
+                                    Processing might take longer.
+                                </div>
+                            {% endif %}
+
+                            <p><strong>Estimated wait time:</strong> Approximately {{ estimated_wait_time }} seconds</p>
+                        </div>
+                    </div>
+
+                    <div class="text-center">
+                        <p>This page will refresh automatically. <span id="countdown">30</span> seconds until next refresh.</p>
+                        <button onclick="location.reload()" class="btn btn-primary">
+                            <i class="fas fa-sync-alt"></i> Refresh Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Auto-refresh page
+    setInterval(() => location.reload(), 30000);
+</script>
+{% endblock %}

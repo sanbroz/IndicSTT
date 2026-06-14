@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Transcription Results - PunjabiSTT{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10 offset-md-1">
+        <div class="card shadow-sm">
+            {% if result.success %}
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-check-circle me-2"></i>Transcription Complete
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <h6>File Information</h6>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <p class="mb-1"><strong>File:</strong> {{ result.audio_file }}</p>
+                            </div>
+                            <div class="col-md-4">
+                                <p class="mb-1"><strong>Language:</strong> {{ language_names.get(result.language, result.language) }}</p>
+                            </div>
+                            <div class="col-md-4">
+                                <p class="mb-1"><strong>Decoder:</strong> {{ result.decoder.upper() }}</p>
+                            </div>
+                        </div>
+                        <p class="mb-1"><strong>Processing Time:</strong> {{ "%.2f"|format(result.processing_time) }} seconds</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6>Transcription Result</h6>
+                            <div>
+                                <button type="button" class="btn btn-sm btn-outline-primary me-2" onclick="copyToClipboard('{{ result.transcription }}')">
+                                    <i class="fas fa-copy me-1"></i>Copy
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="downloadText('{{ result.transcription }}', '{{ result.audio_file }}.txt')">
+                                    <i class="fas fa-download me-1"></i>Download
+                                </button>
+                            </div>
+                        </div>
+                        <div class="editor-container">
+                            <div id="editor" class="p-2" contenteditable="true">{{ result.transcription }}</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="/" class="btn btn-outline-secondary">
+                            <i class="fas fa-home me-2"></i>Back to Home
+                        </a>
+                        <button type="button" class="btn btn-primary" onclick="window.location.href='/'">
+                            <i class="fas fa-plus me-2"></i>New Transcription
+                        </button>
+                    </div>
+                </div>
+            {% else %}
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-circle me-2"></i>Transcription Failed
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger">
+                        <h5>Error</h5>
+                        <p>{{ result.error }}</p>
+                    </div>
+
+                    {% if result.debug_info %}
+                    <div class="mt-4">
+                        <h6>Debug Information</h6>
+                        <div class="bg-light p-3 rounded small">
+                            <pre>{{ result.debug_info }}</pre>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="/" class="btn btn-outline-secondary">
+                            <i class="fas fa-home me-2"></i>Back to Home
+                        </a>
+                        <button type="button" class="btn btn-primary" onclick="window.location.href='/'">
+                            <i class="fas fa-redo me-2"></i>Try Again
+                        </button>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Function to download text as a file
+    function downloadText(text, filename) {
+        const blob = new Blob([text], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+
+        setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }, 100);
+    }
+
+    // Make the editor more responsive
+    document.addEventListener('DOMContentLoaded', function() {
+        const editor = document.getElementById('editor');
+        if (editor) {
+            editor.addEventListener('input', function() {
+                // You could add auto-save functionality here
+            });
+        }
+    });
+</script>
+{% endblock %}

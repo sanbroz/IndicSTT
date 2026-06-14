@@ -1,0 +1,451 @@
+{% extends "base.html" %}
+
+{% block title %}Transcribe Audio - PunjabiSTT{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-light sidebar collapse">
+            <div class="position-sticky pt-3 sidebar-sticky">
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/dashboard">
+                            <i class="fas fa-home me-2"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/transcribe-form">
+                            <i class="fas fa-microphone me-2"></i>Transcribe
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/history">
+                            <i class="fas fa-history me-2"></i>History
+                        </a>
+                    </li>
+                    {% if user.role == "admin" %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin">
+                            <i class="fas fa-cog me-2"></i>Admin
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/profile">
+                            <i class="fas fa-user me-2"></i>Profile
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/logout">
+                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Transcribe Audio</h1>
+            </div>
+
+            <!-- System Status Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5><i class="fas fa-microchip"></i> System Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>GPU Status:</h6>
+                            {% if gpu_available %}
+                                {% if gpu_busy %}
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-exclamation-circle"></i> <strong>GPU is currently busy</strong> with other tasks.
+                                        <p>Your job will be automatically added to the queue and processed when resources become available.</p>
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-success">
+                                        <i class="fas fa-check-circle"></i> <strong>GPU is available</strong> for immediate processing.
+                                    </div>
+                                {% endif %}
+                            {% else %}
+                                <div class="alert alert-danger">
+                                    <i class="fas fa-times-circle"></i> <strong>GPU is not available</strong> on this server.
+                                    <p>Transcription will still work but may be slower.</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Queue Status:</h6>
+                            {% if queue_length > 0 %}
+                                <div class="alert alert-info">
+                                    <i class="fas fa-list"></i> <strong>{{ queue_length }} jobs</strong> currently in queue.
+                                    <p>Estimated wait time: ~{{ estimated_wait_time }} seconds</p>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-success">
+                                    <i class="fas fa-check-circle"></i> <strong>No jobs</strong> currently in queue.
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Form Card -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <ul class="nav nav-tabs card-header-tabs" id="transcriptionTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active bg-white text-dark" id="upload-tab" data-bs-toggle="tab" data-bs-target="#upload-pane" type="button" role="tab" aria-controls="upload-pane" aria-selected="true">
+                                <i class="fas fa-upload me-2"></i>Upload Audio
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link text-white" id="record-tab" data-bs-toggle="tab" data-bs-target="#record-pane" type="button" role="tab" aria-controls="record-pane" aria-selected="false">
+                                <i class="fas fa-microphone me-2"></i>Record Audio
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body">
+                    <div class="tab-content" id="transcriptionTabContent">
+                        <!-- Upload Tab -->
+                        <div class="tab-pane fade show active" id="upload-pane" role="tabpanel" aria-labelledby="upload-tab">
+                            <form action="/transcribe" method="post" enctype="multipart/form-data" id="uploadForm">
+                                <div class="mb-3">
+                                    <label for="audio_file" class="form-label">Upload Audio File</label>
+                                    <input type="file" class="form-control" id="audio_file" name="audio_file" accept="audio/*" required>
+                                    <div class="form-text">Supported formats: MP3, WAV, FLAC, etc.</div>
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="language" class="form-label">Language</label>
+                                        <select class="form-select" id="language" name="language">
+                                            {% for lang_code in model_info.languages %}
+                                                <option value="{{ lang_code }}" {% if lang_code == "pa" %}selected{% endif %}>
+                                                    {{ language_names.get(lang_code, lang_code) }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="async_mode" name="async_mode" value="true" checked>
+                                    <label class="form-check-label" for="async_mode">
+                                        Process in background (recommended for longer files)
+                                    </label>
+                                </div>
+
+                                <input type="hidden" name="model" value="{{ model_info.model_name }}">
+
+                                <button type="submit" class="btn btn-primary" id="transcribeBtn">
+                                    <i class="fas fa-language me-2"></i>Transcribe
+                                </button>
+
+                                <div class="form-text mt-2">
+                                    <i class="fas fa-info-circle me-1"></i> Using your preferred decoder setting. You can change this in your <a href="/profile">profile settings</a>.
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Record Tab -->
+                        <div class="tab-pane fade" id="record-pane" role="tabpanel" aria-labelledby="record-tab">
+                            <div id="recordingControls">
+                                <div class="mb-3">
+                                    <p id="recordingStatus" class="mb-2">Ready to record</p>
+                                    <p id="recordingTime" class="text-muted mb-3">00:00</p>
+
+                                    <button type="button" id="startRecord" class="btn btn-danger me-2">
+                                        <i class="fas fa-microphone me-2"></i>Start Recording
+                                    </button>
+                                    <button type="button" id="stopRecord" class="btn btn-secondary" disabled>
+                                        <i class="fas fa-stop me-2"></i>Stop Recording
+                                    </button>
+                                </div>
+
+                                <div id="visualizerContainer" class="mb-3">
+                                    <canvas id="visualizer" height="60"></canvas>
+                                </div>
+                            </div>
+
+                            <div id="recordedAudioContainer" style="display: none;">
+                                <h5>Preview Recording</h5>
+                                <audio id="recordedAudio" controls class="audio-player"></audio>
+
+                                <form action="/transcribe" method="post" enctype="multipart/form-data" id="recordForm">
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="rec_language" class="form-label">Language</label>
+                                            <select class="form-select" id="rec_language" name="language">
+                                                {% for lang_code in model_info.languages %}
+                                                    <option value="{{ lang_code }}" {% if lang_code == "pa" %}selected{% endif %}>
+                                                        {{ language_names.get(lang_code, lang_code) }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <input type="hidden" name="model" value="{{ model_info.model_name }}">
+                                    <input type="hidden" name="async_mode" value="true">
+                                    <input type="hidden" id="recorded_blob_input" name="audio_file">
+
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-start">
+                                        <button type="button" id="transcribeRecording" class="btn btn-primary">
+                                            <i class="fas fa-language me-2"></i>Transcribe Recording
+                                        </button>
+                                        <button type="button" id="discardRecording" class="btn btn-outline-secondary">
+                                            <i class="fas fa-trash me-2"></i>Discard
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Tab styling */
+    .nav-tabs .nav-link:not(.active) {
+        background-color: transparent;
+    }
+
+    .nav-tabs .nav-link:not(.active):hover {
+        background-color: rgba(255, 255, 255, 0.1);
+        border-color: transparent;
+    }
+
+    .card-header-tabs .nav-link.active {
+        border-bottom-color: white;
+    }
+
+    /* Recording indicator styling */
+    .recording-indicator {
+        color: red;
+        animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+        50% { opacity: 0.5; }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Tab styling functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        const uploadTab = document.getElementById('upload-tab');
+        const recordTab = document.getElementById('record-tab');
+
+        // Add event listeners for tab switching
+        uploadTab.addEventListener('click', function() {
+            uploadTab.classList.add('bg-white', 'text-dark');
+            uploadTab.classList.remove('text-white');
+            recordTab.classList.remove('bg-white', 'text-dark');
+            recordTab.classList.add('text-white');
+        });
+
+        recordTab.addEventListener('click', function() {
+            recordTab.classList.add('bg-white', 'text-dark');
+            recordTab.classList.remove('text-white');
+            uploadTab.classList.remove('bg-white', 'text-dark');
+            uploadTab.classList.add('text-white');
+        });
+    });
+
+    // Audio recording functionality
+    let mediaRecorder;
+    let audioChunks = [];
+    let recordingStartTime;
+    let recordingTimer;
+    let audioContext;
+    let analyser;
+    let visualizerCanvas;
+    let canvasContext;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Recording elements
+        const startRecordButton = document.getElementById('startRecord');
+        const stopRecordButton = document.getElementById('stopRecord');
+        const recordingStatus = document.getElementById('recordingStatus');
+        const recordingTime = document.getElementById('recordingTime');
+        const recordedAudioContainer = document.getElementById('recordedAudioContainer');
+        const recordingControls = document.getElementById('recordingControls');
+        const recordedAudio = document.getElementById('recordedAudio');
+        const transcribeRecordingButton = document.getElementById('transcribeRecording');
+        const discardRecordingButton = document.getElementById('discardRecording');
+
+        // Visualizer setup
+        visualizerCanvas = document.getElementById('visualizer');
+        canvasContext = visualizerCanvas.getContext('2d');
+
+        // Setup recording when the start button is clicked
+        startRecordButton.addEventListener('click', function() {
+            // Request microphone access
+            navigator.mediaDevices.getUserMedia({ audio: true })
+                .then(stream => {
+                    // Setup audio context for visualization
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const source = audioContext.createMediaStreamSource(stream);
+                    analyser = audioContext.createAnalyser();
+                    analyser.fftSize = 256;
+                    source.connect(analyser);
+
+                    // Start drawing the visualizer
+                    drawVisualizer();
+
+                    // Setup recorder
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = event => {
+                        audioChunks.push(event.data);
+                    };
+
+                    mediaRecorder.onstop = () => {
+                        clearInterval(recordingTimer);
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                        recordedAudio.src = URL.createObjectURL(audioBlob);
+
+                        // Show the recorded audio container
+                        recordingControls.style.display = 'none';
+                        recordedAudioContainer.style.display = 'block';
+
+                        // Listen for transcribe button click
+                        transcribeRecordingButton.addEventListener('click', function() {
+                            // Create a FormData object
+                            const formData = new FormData();
+                            formData.append('audio_file', audioBlob, 'recording.wav');
+                            formData.append('language', document.getElementById('rec_language').value);
+                            formData.append('model', document.getElementById('model_name').value);
+                            formData.append('async_mode', 'true');
+
+                            // Submit the form via AJAX
+                            fetch('/transcribe', {
+                                method: 'POST',
+                                body: formData
+                            })
+                            .then(response => {
+                                if (response.redirected) {
+                                    window.location.href = response.url;
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                            });
+                        });
+                    };
+
+                    // Start recording
+                    mediaRecorder.start();
+                    recordingStartTime = Date.now();
+
+                    // Update the recording time every second
+                    recordingTimer = setInterval(updateRecordingTime, 1000);
+
+                    // Update UI
+                    startRecordButton.disabled = true;
+                    stopRecordButton.disabled = false;
+                    recordingStatus.innerHTML = '<span class="recording-indicator">●</span> Recording...';
+                })
+                .catch(error => {
+                    console.error('Error accessing microphone:', error);
+                    recordingStatus.textContent = 'Error: Could not access microphone';
+                });
+        });
+
+        // Stop recording when the stop button is clicked
+        stopRecordButton.addEventListener('click', function() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+
+                // Stop the media tracks
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+
+                // Update UI
+                startRecordButton.disabled = false;
+                stopRecordButton.disabled = true;
+                recordingStatus.textContent = 'Recording stopped';
+            }
+        });
+
+        // Discard recording
+        discardRecordingButton.addEventListener('click', function() {
+            // Reset UI
+            recordingControls.style.display = 'block';
+            recordedAudioContainer.style.display = 'none';
+            recordingStatus.textContent = 'Ready to record';
+            recordingTime.textContent = '00:00';
+
+            // Clear audio
+            audioChunks = [];
+            recordedAudio.src = '';
+        });
+
+        // Function to update the recording time
+        function updateRecordingTime() {
+            const elapsedTime = Math.floor((Date.now() - recordingStartTime) / 1000);
+            const minutes = Math.floor(elapsedTime / 60).toString().padStart(2, '0');
+            const seconds = (elapsedTime % 60).toString().padStart(2, '0');
+            recordingTime.textContent = `${minutes}:${seconds}`;
+        }
+
+        // Function to draw the audio visualizer
+        function drawVisualizer() {
+            if (!analyser) return;
+
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+
+            function draw() {
+                requestAnimationFrame(draw);
+
+                analyser.getByteFrequencyData(dataArray);
+
+                // Clear the canvas
+                canvasContext.clearRect(0, 0, visualizerCanvas.width, visualizerCanvas.height);
+
+                // Set bar width based on canvas width and buffer length
+                const barWidth = (visualizerCanvas.width / bufferLength) * 2.5;
+                let x = 0;
+
+                // Draw each bar
+                for (let i = 0; i < bufferLength; i++) {
+                    const barHeight = (dataArray[i] / 255) * visualizerCanvas.height;
+
+                    // Color gradient from blue to purple
+                    const hue = (i / bufferLength) * 60 + 240;
+                    canvasContext.fillStyle = `hsl(${hue}, 100%, 50%)`;
+
+                    canvasContext.fillRect(x, visualizerCanvas.height - barHeight, barWidth, barHeight);
+
+                    x += barWidth + 1;
+                }
+            }
+
+            draw();
+        }
+
+        // Form submission handling
+        const uploadForm = document.getElementById('uploadForm');
+        const transcribeBtn = document.getElementById('transcribeBtn');
+
+        uploadForm.addEventListener('submit', function() {
+            transcribeBtn.disabled = true;
+            transcribeBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,127 @@
+curl -X POST ^
+  -H "X-API-Key: YOUR_API_KEY" ^
+  -F "audio_file=@C:\path\to\your\audio.wav" ^
+  -F "language=pa" ^
+  -F "model=indicconformer_stt_pa_hybrid_rnnt_large" ^
+  -F "async_mode=true" ^
+  http://your-server-address:8010/transcribe
+
+
+curl -X POST ^
+  -u "username:password" ^
+  -F "audio_file=@C:\path\to\your\audio.wav" ^
+  -F "language=pa" ^
+  -F "model=indicconformer_stt_pa_hybrid_rnnt_large" ^
+  -F "async_mode=true" ^
+  http://your-server-address:8010/transcribe
+
+
+curl -X POST ^
+  -F "username=your_username" ^
+  -F "password=your_password" ^
+  http://your-server-address:8010/auth/login
+
+
+curl -X POST \
+  -H "Authorization: Bearer REPLACE_WITH_YOUR_API_KEY" \
+  -F "audio_file=@audio.wav" \
+  -F "language=pa" \
+  -F "model=indicconformer_stt_pa_hybrid_rnnt_large" \
+  -F "async_mode=true" \
+  https://stt.sanbroz.com/transcribe
+
+
+
+
+
+
+
+Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc0MzQ4Nzk5NX0.Iyrc__QMwPPgdbMXOWW3x76GlCIf-E3ppEaeJG8xegM
+
+
+python app_api_cli.py transcribe --url http://localhost:8010 --auth-type token \
+  --auth-value eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc0MzQ4ODE5Nn0.gwCB3OWgy-_dAMjKlk94eeWDAeyEnkINWNCP7qzYPGI \
+  --audio your_audio.wav --wait
+
+
+
+
+  ; filepath: /home/user/Projects/TTS/IndicSTT/scripts/indicSTT_api.ahk
+; IndicSTT API Helper Script
+; Save this as .ahk file and run with AutoHotkey installed
+
+; Configuration - EDIT THESE VALUES
+apiKey := "YOUR_API_KEY"
+serverAddress := "your-server-address:8010"
+defaultLanguage := "pa"
+defaultModel := "indicconformer_stt_pa_hybrid_rnnt_large"
+
+; Create GUI
+Gui, Add, Text,, IndicSTT API Helper
+Gui, Add, Text,, Audio File:
+Gui, Add, Edit, vAudioPath w300
+Gui, Add, Button, gBrowseFile, Browse...
+Gui, Add, CheckBox, vAsyncMode Checked, Async Mode
+Gui, Add, Button, gSubmitTranscription, Transcribe Audio
+Gui, Add, Text,, Job ID:
+Gui, Add, Edit, vJobId w300
+Gui, Add, Button, gCheckJob, Check Job Status
+Gui, Add, Edit, vResults w400 h200 ReadOnly
+Gui, Show
+return
+
+BrowseFile:
+    FileSelectFile, SelectedFile, 3,, Select Audio File
+    if (SelectedFile != "") {
+        GuiControl,, AudioPath, %SelectedFile%
+    }
+return
+
+SubmitTranscription:
+    Gui, Submit, NoHide
+    if (AudioPath = "") {
+        MsgBox, Please select an audio file first!
+        return
+    }
+
+    asyncValue := AsyncMode ? "true" : "false"
+
+    ; Format the curl command
+    curlCmd := "curl -X POST "
+    curlCmd .= "-H ""X-API-Key: " . apiKey . """ "
+    curlCmd .= "-F ""audio_file=@" . AudioPath . """ "
+    curlCmd .= "-F ""language=" . defaultLanguage . """ "
+    curlCmd .= "-F ""model=" . defaultModel . """ "
+    curlCmd .= "-F ""async_mode=" . asyncValue . """ "
+    curlCmd .= serverAddress . "/transcribe"
+
+    ; Execute the command and get output
+    result := RunWaitCmd(curlCmd)
+    GuiControl,, Results, %result%
+return
+
+CheckJob:
+    Gui, Submit, NoHide
+    if (JobId = "") {
+        MsgBox, Please enter a Job ID!
+        return
+    }
+
+    ; Format the curl command for job status
+    curlCmd := "curl -H ""X-API-Key: " . apiKey . """ "
+    curlCmd .= serverAddress . "/job/" . JobId
+
+    ; Execute the command and get output
+    result := RunWaitCmd(curlCmd)
+    GuiControl,, Results, %result%
+return
+
+; Function to run command and get output
+RunWaitCmd(command) {
+    shell := ComObjCreate("WScript.Shell")
+    exec := shell.Exec(ComSpec " /C " command)
+    Return exec.StdOut.ReadAll()
+}
+
+GuiClose:
+ExitApp

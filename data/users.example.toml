@@ -1,0 +1,11 @@
+# Registered users are stored in data/users.toml.
+# Generate password hashes with:
+#   python utils/generate_password.py 'your-password'
+
+[admin]
+password = "$2b$12$replace_with_generated_hash"
+role = "admin"
+
+[admin.settings]
+default_decoder = "rnnt"
+theme = "light"

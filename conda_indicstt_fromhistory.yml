@@ -1,0 +1,42 @@
+name: IndicSTT
+channels:
+  - defaults
+  - https://repo.anaconda.com/pkgs/main
+  - https://repo.anaconda.com/pkgs/r
+dependencies:
+  - defaults/linux-64::_libgcc_mutex==0.1=main
+  - defaults/linux-64::ca-certificates==2025.2.25=h06a4308_0
+  - defaults/linux-64::ld_impl_linux-64==2.40=h12ee557_0
+  - conda-forge/linux-64::libgomp==14.2.0=h767d61c_2
+  - defaults/noarch::tzdata==2025a=h04d1e81_0
+  - defaults/linux-64::_openmp_mutex==5.1=1_gnu
+  - conda-forge/linux-64::libgcc==14.2.0=h767d61c_2
+  - conda-forge/linux-64::libgcc-ng==14.2.0=h69a702a_2
+  - conda-forge/linux-64::libgfortran5==14.2.0=hf1ad2bd_2
+  - conda-forge/linux-64::libstdcxx==14.2.0=h8f9b012_2
+  - conda-forge/linux-64::openssl==3.4.1=h7b32b05_0
+  - defaults/linux-64::bzip2==1.0.8=h5eee18b_6
+  - conda-forge/linux-64::libgfortran==14.2.0=h69a702a_2
+  - conda-forge/linux-64::libstdcxx-ng==14.2.0=h4852527_2
+  - defaults/linux-64::libuuid==1.41.5=h5eee18b_0
+  - defaults/linux-64::ncurses==6.4=h6a678d5_0
+  - defaults/linux-64::xz==5.6.4=h5eee18b_1
+  - defaults/linux-64::zlib==1.2.13=h5eee18b_1
+  - defaults/linux-64::libffi==3.4.4=h6a678d5_1
+  - conda-forge/linux-64::libopenblas==0.3.29=pthreads_h94d23a6_0
+  - defaults/linux-64::readline==8.2=h5eee18b_0
+  - defaults/linux-64::tk==8.6.14=h39e8969_0
+  - conda-forge/linux-64::libblas==3.9.0=31_h59b9bed_openblas
+  - defaults/linux-64::libllvm14==14.0.6=hecde1de_4
+  - defaults/linux-64::sqlite==3.45.3=h5eee18b_0
+  - conda-forge/linux-64::libcblas==3.9.0=31_he106b2a_openblas
+  - conda-forge/linux-64::liblapack==3.9.0=31_h7ac8fdf_openblas
+  - defaults/linux-64::python==3.10.16=he870216_1
+  - defaults/linux-64::llvmlite==0.40.1=py310he621ea3_0
+  - conda-forge/linux-64::python_abi==3.10=2_cp310
+  - defaults/linux-64::setuptools==75.8.0=py310h06a4308_0
+  - defaults/linux-64::wheel==0.45.1=py310h06a4308_0
+  - conda-forge/linux-64::numpy==1.24.4=py310ha4c1d20_0
+  - defaults/linux-64::pip==25.0=py310h06a4308_0
+  - conda-forge/linux-64::numba==0.57.1=py310h0f6aa51_0
+prefix: /home/user/anaconda3/envs/IndicSTT

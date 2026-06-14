@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments and local tooling
+.venv/
+venv/
+env/
+.env
+.env.*
+*.code-workspace
+
+# Runtime state
+*.log
+uploads/*
+data/jobs/*
+data/results/*
+data/api_keys.toml
+data/users.toml
+
+# Keep runtime directory structure in clones.
+!uploads/.gitkeep
+!data/jobs/.gitkeep
+!data/results/.gitkeep
+
+# Local model artifacts
+models/*.nemo
+models/*.ckpt
+models/*.pt
+models/*.pth
+models/*.onnx
+
+# Build artifacts
+build/
+dist/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
